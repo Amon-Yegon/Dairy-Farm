@@ -1,6 +1,5 @@
 import { useState, useEffect } from 'react'
 import {
-  Plus,
   Trash2,
   TrendingUp,
   TrendingDown,
@@ -50,7 +49,6 @@ export function MilkList() {
 
   const farmId = profile?.farmId || ''
   const userName = profile?.name || 'Unknown'
-  const workerNum = profile?.workerNumber || 'N/A'
   const isOwner = profile?.role === 'owner' || profile?.role === 'manager'
 
   const [records, setRecords] = useState<MilkRecord[]>([])
