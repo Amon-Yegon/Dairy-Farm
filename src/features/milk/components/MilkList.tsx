@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from 'react'
 import {
   Trash2,
@@ -27,6 +28,7 @@ import {
 import { addSale } from '../../finances/financeService'
 import { useAuth } from '../../auth/AuthContext'
 import { supabase } from '../../../lib/supabase'
+import MilkRegisterScanner from './MilkRegisterScanner'
 
 type Session = 'am' | 'midday' | 'pm'
 
@@ -58,6 +60,8 @@ export function MilkList() {
   const [saving, setSaving] = useState(false)
 
   const [showSaleForm, setShowSaleForm] = useState(false)
+  const [showScanner, setShowScanner] = useState(false)
+
   const [view, setView] = useState<'daily' | 'weekly' | 'monthly'>('daily')
 
   const [entryDate, setEntryDate] = useState(
@@ -155,6 +159,27 @@ export function MilkList() {
     }))
   }
 
+  const handleScannerApply = (entries: DailyEntries) => {
+    setDailyEntries(previous => {
+      const updated = { ...previous }
+
+      Object.entries(entries).forEach(([cowId, values]) => {
+        updated[cowId] = {
+          ...(updated[cowId] || emptySessions()),
+          ...values
+        }
+      })
+
+      return updated
+    })
+
+    setShowScanner(false)
+
+    alert(
+      'Reviewed quantities transferred to the daily table. Check them before saving.'
+    )
+  }
+
   const getDailyTotal = (cowId: string) => {
     const values = dailyEntries[cowId] || emptySessions()
 
@@ -215,7 +240,6 @@ export function MilkList() {
               record.session === session.key
           )
 
-          // Update an existing record instead of creating a duplicate.
           if (existingRecord) {
             const { error } = await supabase
               .from('milk_records')
@@ -227,7 +251,6 @@ export function MilkList() {
 
             if (error) throw error
           } else {
-            // Do not create empty or zero-value records.
             if (litres === 0) continue
 
             await addMilkRecord({
@@ -531,6 +554,15 @@ export function MilkList() {
         </Card>
       )}
 
+      {/* Scanner */}
+      {showScanner && (
+        <MilkRegisterScanner
+          cows={cows}
+          onClose={() => setShowScanner(false)}
+          onApply={handleScannerApply}
+        />
+      )}
+
       {/* Daily milk entry table */}
       <Card className="p-4 sm:p-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
@@ -544,18 +576,28 @@ export function MilkList() {
             </p>
           </div>
 
-          <label className="text-sm text-slate-700">
-            <span className="mb-1 block font-medium">
-              Production date
-            </span>
+          <div className="flex flex-col sm:flex-row gap-3">
+            <button
+              type="button"
+              onClick={() => setShowScanner(true)}
+              className="rounded-xl bg-slate-900 px-4 py-3 text-sm font-semibold text-white hover:bg-slate-700"
+            >
+              Scan Paper Register
+            </button>
 
-            <input
-              type="date"
-              value={entryDate}
-              onChange={e => setEntryDate(e.target.value)}
-              className="rounded-xl border border-slate-300 px-3 py-2 w-full"
-            />
-          </label>
+            <label className="text-sm text-slate-700">
+              <span className="mb-1 block font-medium">
+                Production date
+              </span>
+
+              <input
+                type="date"
+                value={entryDate}
+                onChange={e => setEntryDate(e.target.value)}
+                className="rounded-xl border border-slate-300 px-3 py-2 w-full"
+              />
+            </label>
+          </div>
         </div>
 
         <div className="mb-5">
